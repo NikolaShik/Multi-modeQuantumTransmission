@@ -23,14 +23,15 @@ m = 0.0665 * (9.1093837139e-31)
 nm = 1e-9
 
 # Number of modes
-K = 10
+K = 30
 
 # Strucutre parameters:
-Vattr = -0.4   # Potential in insertion, eV
-h = 3.5         # Insertion width, nm
-H = 5.0         # Waveguide width, nm
-V0 = 1.0        # Potential outside waveguide, eV
-Delta = 5.0     # Distance to infinite walls, nm
+Vattr = -0.1	# Potential in insertion, eV
+h = 4.0			# Insertion width, nm
+H = 8.0			# Waveguide width, nm
+H0 = 10.0		# Insertion region waveguide width, nm
+V0 = 1.0		# Potential outside waveguide, eV
+Delta = 10.0		# Distance to infinite walls
 
 # Number of transverse states calculated
 nstates = K
@@ -45,14 +46,15 @@ dx_max = 0.01 * H          # max element length (can be reduced further)
 n1 = max(1, int(np.ceil(Delta / dx_max)))
 n2 = max(1, int(np.ceil(h / dx_max)))
 n3 = max(1, int(np.ceil((H - h) / dx_max)))
-n4 = max(1, int(np.ceil(Delta / dx_max)))
+n4 = max(1, int(np.ceil((H0 - H) / dx_max)))
+n5 = max(1, int(np.ceil(Delta / dx_max)))
 
 x1 = np.linspace(-Delta, 0, n1 + 1)
 x2 = np.linspace(0, h, n2 + 1)[1:]
 x3 = np.linspace(h, H, n3 + 1)[1:]
-x4 = np.linspace(H, H + Delta, n4 + 1)[1:]
-nodes = np.concatenate([x1, x2, x3, x4])
-
+x4 = np.linspace(H, H0, n4 + 1)[1:]
+x5 = np.linspace(H0, H0 + Delta, n5 + 1)[1:]
+nodes = np.concatenate([x1, x2, x3, x4, x5])
 mesh = MeshLine(nodes)
 
 # ---------- higher‑order element (p = 4 here) ----------
@@ -80,7 +82,7 @@ def make_potential_form(V_func):
 def Vres_func(x):
 	return np.where(x <= 0, V0,
 					np.where(x <= h, Vattr,
-							 np.where(x <= H, 0.0, V0)))
+							 np.where(x <= H0, 0.0, V0)))
 
 # Waveguide transverse potential
 def Vwav_func(x):
@@ -118,7 +120,7 @@ def normalize(Mmat, evecs):
 
 # Check cache
 cache_file = 'TransverseModesCache.npy'
-params = (Vattr, h, H, V0, Delta, nstates)
+params = (Vattr, h, H, H0, V0, Delta, nstates)
 cache = {}
 if os.path.exists(cache_file):
 	# allow_pickle=True is required because the file contains a dict
@@ -229,17 +231,22 @@ def Transmission_S(ENERGY, LL, D1, D2, D3, D4):
 	Stemp = S
 
 	# x0
+	# x0 = np.array([
+	# 0,
+	# LL,
+	# LL + D1,
+	# 2 * LL + D1,
+	# 2 * LL + D1 + D2,
+	# 3 * LL + D1 + D2,
+	# 3 * LL + D1 + D2 + D3,
+	# 4 * LL + D1 + D2 + D3,
+	# 4 * LL + D1 + D2 + D3 + D4,
+	# 5 * LL + D1 + D2 + D3 + D4
+	# ])
+
 	x0 = np.array([
 	0,
-	LL,
-	LL + D1,
-	2 * LL + D1,
-	2 * LL + D1 + D2,
-	3 * LL + D1 + D2,
-	3 * LL + D1 + D2 + D3,
-	4 * LL + D1 + D2 + D3,
-	4 * LL + D1 + D2 + D3 + D4,
-	5 * LL + D1 + D2 + D3 + D4
+	LL
 	])
 
 	S = S_matrix(ENERGY, 0, x0)
@@ -327,14 +334,14 @@ def plot_transmission_density(energy_range, param_range,
 	return fig, ax, transmission
 
 # Define ranges
-energy_min, energy_max = 0.47, 0.475
-param_min, param_max = 1.45, 1.55
+energy_min, energy_max = 0.153, 0.156
+param_min, param_max = 11.1, 11.9
 
 # Create the plot
 fig, ax, transmission_data = plot_transmission_density(
 	(energy_min, energy_max),
 	(param_min, param_max),
-	num_energy_points = 200,
-	num_param_points = 100,
+	num_energy_points = 5000,
+	num_param_points = 500,
 	log_scale = True  # Set to True if transmission values span many orders of magnitude
 )
