@@ -23,7 +23,7 @@ m = 0.0665 * (9.1093837139e-31)
 nm = 1e-9
 
 # Number of modes
-K = 10
+K = 30
 
 # Strucutre parameters:
 Vattr = 0	# Potential in insertion, eV
@@ -31,7 +31,7 @@ h = 4.0			# Insertion width, nm
 H = 5.0			# Waveguide width, nm
 H0 = 7.0		# Insertion region waveguide width, nm
 V0 = 1.0		# Potential outside waveguide, eV
-Delta = 2.5		# Distance to infinite walls
+Delta = 10		# Distance to infinite walls
 
 # Number of transverse states calculated
 nstates = K
@@ -290,11 +290,17 @@ def plot_transmission_density(energy_range, param_range,
 	# Calculate number of CPU cores
 	num_cores = multiprocessing.cpu_count() if n_jobs == -1 else n_jobs
 	print(f"Using {num_cores} CPU cores for parallel computation...")
+
+	eStart = 0.330205
+	eFinish = 0.332862
+	pStart = param_range[1]
+	pFinish = 11.79
+	k = (eFinish - eStart)/(pFinish - pStart)
 	
 	# Parallel computation of transmission values
 	transmission_flat = Parallel(n_jobs=n_jobs, backend=backend)(
 		# Parameters of Transmission_S function: ENERGY, LL, D1, D2, D3, D4
-		delayed(Transmission_S)(e, p, 8.02, 1, 1.6, 19) 
+		delayed(Transmission_S)(e + k * (p - pStart), p, 8.02, 1, 1.6, 19) 
 		for e, p in tqdm(zip(energy_flat, param_flat), total=len(energy_flat), desc="Computing transmission") # zip(energy_flat, param_flat)
 	)
 	
@@ -336,14 +342,15 @@ def plot_transmission_density(energy_range, param_range,
 	return fig, ax, transmission
 
 # Define ranges
-energy_min, energy_max = 0.3595, 0.3615
-param_min, param_max = 11.2, 11.7
+# energy_min, energy_max = 0.33, 0.333
+energy_min, energy_max = 0.33021, 0.3303
+param_min, param_max = 11.7, 12.4
 
 # Create the plot
 fig, ax, transmission_data = plot_transmission_density(
 	(energy_min, energy_max),
 	(param_min, param_max),
 	num_energy_points = 5000,
-	num_param_points = 5000,
+	num_param_points = 2000,
 	log_scale = True  # Set to True if transmission values span many orders of magnitude
 )
