@@ -291,16 +291,17 @@ def plot_transmission_density(energy_range, param_range,
 	num_cores = multiprocessing.cpu_count() if n_jobs == -1 else n_jobs
 	print(f"Using {num_cores} CPU cores for parallel computation...")
 
-	eStart = 0.330205
-	eFinish = 0.332862
-	pStart = param_range[1]
-	pFinish = 11.79
-	k = (eFinish - eStart)/(pFinish - pStart)
+	# eStart = 0.330205
+	# eFinish = 0.332862
+	# pStart = param_range[1]
+	# pFinish = 11.79
+	# k = (eFinish - eStart)/(pFinish - pStart)
 	
 	# Parallel computation of transmission values
 	transmission_flat = Parallel(n_jobs=n_jobs, backend=backend)(
 		# Parameters of Transmission_S function: ENERGY, LL, D1, D2, D3, D4
-		delayed(Transmission_S)(e + k * (p - pStart), p, 8.02, 1, 1.6, 19) 
+		# delayed(Transmission_S)(e + k * (p - pStart), p, 8.02, 1, 1.6, 19) 
+		delayed(Transmission_S)(e , p, 8.02, 1, 1.6, 19) 
 		for e, p in tqdm(zip(energy_flat, param_flat), total=len(energy_flat), desc="Computing transmission") # zip(energy_flat, param_flat)
 	)
 	
@@ -343,14 +344,14 @@ def plot_transmission_density(energy_range, param_range,
 
 # Define ranges
 # energy_min, energy_max = 0.33, 0.333
-energy_min, energy_max = 0.33021, 0.3303
-param_min, param_max = 11.7, 12.4
+energy_min, energy_max = 0.33001349959508197 - 1e-2, 0.33001349959508197 + 1e-2
+param_min, param_max = 12.2, 12.36673
 
 # Create the plot
 fig, ax, transmission_data = plot_transmission_density(
 	(energy_min, energy_max),
 	(param_min, param_max),
-	num_energy_points = 5000,
-	num_param_points = 2000,
+	num_energy_points = 20000,
+	num_param_points = 500,
 	log_scale = True  # Set to True if transmission values span many orders of magnitude
 )
