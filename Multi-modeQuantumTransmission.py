@@ -5,16 +5,33 @@ from scipy.optimize import minimize, fsolve
 import random as rnd
 from scipy.linalg import sqrtm, expm, sinm, cosm
 from joblib import Parallel, delayed
+import os
+import logging
+from logging.handlers import RotatingFileHandler
 import multiprocessing
 import mpmath as mp
 from scipy.sparse.linalg import eigsh
-import os
 from skfem import *
 try:
 	from skfem.helpers import dot, grad
 except ImportError:
 	from skfem.models.helpers import dot, grad
 from tqdm import tqdm
+
+# Setting logger, handler and format
+logger = logging.getLogger("MM_Trans_log")
+logger.setLevel(logging.INFO)  # Writing INFO and above
+# file_handler = logging.FileHandler("BICfinder_log.log", encoding="utf-8")
+file_handler = RotatingFileHandler("MM_Trans_log.log", maxBytes=10**6, backupCount=3, encoding="utf-8")
+file_handler.setLevel(logging.INFO)
+formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+file_handler.setFormatter(formatter)
+logger.addHandler(file_handler)
+# Logging to console
+console = logging.StreamHandler()
+console.setLevel(logging.INFO)
+console.setFormatter(formatter)
+logger.addHandler(console)
 
 # Physical constants (SI)
 hbar = 1.054571817e-34
@@ -38,7 +55,7 @@ nstates = K
 
 scale = hbar**2 / (2 * m * e * nm**2)
 
-print(f"Starting {K}-mode calculation with Vattr = {Vattr} eV.")
+logger.info(f"Starting {K}-mode calculation with Vattr = {Vattr} eV.")
 
 ################# TRANSVERSE PROBLEM WITH CACHE (FINITE ELEMENT METHOD AND CACHE - THANKS TO DeepSeek) ###################
 # ---------- mesh with breakpoints ----------
@@ -148,11 +165,12 @@ else:
 
 det_val = np.linalg.det(mu @ mu.T)
 
-print(f"Eigenvalues Vres (gRes)\n{RT[0:nstates]}")
-print(f"Eigenvalues Vwav (gWav)\n{WT[0:nstates]}")
+logger.info(f"Eigenvalues Vres (gRes)\n{RT[0:nstates]}")
+logger.info(f"Eigenvalues Vwav (gWav)\n{WT[0:nstates]}")
 np.set_printoptions(precision=8, linewidth=250, suppress=False)
-print(f"Matrix mu\n{mu}")
-print(f"Det[mu . Transpose[mu]] = {det_val:.8}")
+logger.info(f"Matrix mu\n{mu}")
+logger.info(f"Det[mu . Transpose[mu]] = {det_val:.8}")
+
 ###########################################
 
 # mu-matrix restriction to K modes
@@ -244,11 +262,20 @@ def Transmission_S(ENERGY, LL, D1, D2, D3, D4):
 	# 5 * LL + D1 + D2 + D3 + D4
 	# ])
 
+	# x0 = np.array([
+	# 0,
+	# LL,
+	# LL + D1,
+	# 2 * LL + D1
+	# ])
+
 	x0 = np.array([
 	0,
 	LL,
 	LL + D1,
-	2 * LL + D1
+	2 * LL + D1,
+	2 * LL + 2 * D1,
+	3 * LL + 2 * D1
 	])
 
 	S = S_matrix(ENERGY, 0, x0)
@@ -301,7 +328,8 @@ def plot_transmission_density(energy_range, param_range,
 	transmission_flat = Parallel(n_jobs=n_jobs, backend=backend)(
 		# Parameters of Transmission_S function: ENERGY, LL, D1, D2, D3, D4
 		# delayed(Transmission_S)(e + k * (p - pStart), p, 8.02, 1, 1.6, 19) 
-		delayed(Transmission_S)(e , p, 14, 1, 1.6, 19) 
+		# delayed(Transmission_S)(e , p, 14, 1, 1.6, 19) 
+		delayed(Transmission_S)(e , 0.2, p, 1, 1.6, 19)
 		for e, p in tqdm(zip(energy_flat, param_flat), total=len(energy_flat), desc="Computing transmission") # zip(energy_flat, param_flat)
 	)
 	
@@ -344,14 +372,14 @@ def plot_transmission_density(energy_range, param_range,
 
 # Define ranges
 # energy_min, energy_max = 0.33, 0.333
-energy_min, energy_max = 0.33001349959508197 - 1e-2, 0.33001349959508197 + 1e-2
-param_min, param_max = 11.8, 12.8
+energy_min, energy_max = 0.50622669 - 1e-3, 0.50622669 - 0.5e-3
+param_min, param_max = 12, 13
 
 # Create the plot
 fig, ax, transmission_data = plot_transmission_density(
 	(energy_min, energy_max),
 	(param_min, param_max),
-	num_energy_points = 50000,
-	num_param_points = 100,
+	num_energy_points = 1000,
+	num_param_points = 1000,
 	log_scale = True  # Set to True if transmission values span many orders of magnitude
 )
