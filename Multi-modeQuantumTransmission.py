@@ -301,7 +301,7 @@ def plot_transmission_density(energy_range, param_range,
 	transmission_flat = Parallel(n_jobs=n_jobs, backend=backend)(
 		# Parameters of Transmission_S function: ENERGY, LL, D1, D2, D3, D4
 		# delayed(Transmission_S)(e + k * (p - pStart), p, 8.02, 1, 1.6, 19) 
-		delayed(Transmission_S)(e , p, 8.02, 1, 1.6, 19) 
+		delayed(Transmission_S)(e , p, 14, 1, 1.6, 19) 
 		for e, p in tqdm(zip(energy_flat, param_flat), total=len(energy_flat), desc="Computing transmission") # zip(energy_flat, param_flat)
 	)
 	
@@ -345,13 +345,13 @@ def plot_transmission_density(energy_range, param_range,
 # Define ranges
 # energy_min, energy_max = 0.33, 0.333
 energy_min, energy_max = 0.33001349959508197 - 1e-2, 0.33001349959508197 + 1e-2
-param_min, param_max = 12.2, 12.36673
+param_min, param_max = 11.8, 12.8
 
 # Create the plot
 fig, ax, transmission_data = plot_transmission_density(
 	(energy_min, energy_max),
 	(param_min, param_max),
-	num_energy_points = 20000,
-	num_param_points = 500,
+	num_energy_points = 50000,
+	num_param_points = 100,
 	log_scale = True  # Set to True if transmission values span many orders of magnitude
 )
